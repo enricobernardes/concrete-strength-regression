@@ -1,46 +1,40 @@
-# Previsão da resistência do concreto (R² 0,91)
+# Resistência do concreto: o R² de 0,91 que vira 0,86 num traço novo
 
-Modelo de regressão que estima a resistência à compressão do concreto (MPa) a partir da composição do traço e da idade de cura.
+Dá para estimar a resistência do concreto antes do ensaio, só com o traço e a idade? Dá, com erro médio de 3,5 MPa. **Mas só se o modelo já conhecer aquele traço.** Num traço inédito, que é o caso da obra, o erro sobe para 4,4 MPa.
 
-## Resumo
+![Resultado](images/hero.png)
 
-Com o traço em mãos, dá para estimar a resistência do concreto antes do ensaio, com erro médio de ~3,5 MPa. Isso antecipa a decisão: ganha prazo de obra, evita retrabalho e, sem superdimensionar a mistura, economiza cimento, um dos insumos mais caros do traço. O modelo não substitui o ensaio, que segue obrigatório.
+## Onde estava o problema
+A primeira versão deste projeto separava treino e teste por sorteio, que é o que todo tutorial ensina. Só que o mesmo traço aparece várias vezes na base, rompido com 3, 7, 28 dias. São 1.005 ensaios e apenas 427 traços. No sorteio, **74% dos ensaios de teste eram de um traço que já estava no treino**, com outra idade. É como estudar com a prova na mão.
 
-O Random Forest foi o melhor modelo: explica 91% da variação da resistência (R² 0,91), enquanto o chute pela mediana erra em média ~14 MPa. Cimento, idade e superplastificante são os fatores mais ligados à resistência.
+Refiz deixando traços inteiros de fora:
 
-## Problema
-A resistência do concreto só é confirmada no ensaio, em geral aos 28 dias. Até lá, ajustes no traço são decididos sem esse dado.
+| Prova (Random Forest) | MAE (MPa) | R² |
+|---|---|---|
+| Sorteio, o traço pode repetir | 3,5 | 0,91 |
+| **Traço inédito** | **4,4** | **0,86** |
 
-## Dados
-- [Concrete Compressive Strength (Kaggle)](https://www.kaggle.com/datasets/elikplim/concrete-compressive-strength-data-set), originalmente do repositório UCI
-- 1.030 traços (1.005 após remover 25 duplicados), 8 variáveis de entrada em kg/m³ e dias, alvo em MPa
+O modelo continua útil, já que chutar a mediana erra 14 MPa. Mas o número para levar a uma concreteira é o segundo. O primeiro só vale para prever outra idade de um traço que ele já viu.
 
-## Abordagem
-1. Qualidade dos dados: duplicados, nulos e conferência se os valores fazem sentido na prática (ex.: nenhuma idade de cura 0 dias)
-2. Correlação com a resistência e entre as variáveis
-3. Split treino/teste 80/20
-4. Baseline (`DummyRegressor`, mediana) vs Regressão Linear, KNN e Random Forest
-5. Escala (`StandardScaler`) só para Regressão Linear e KNN
+## Comparação entre modelos
+Mesma divisão por sorteio para todos, 80% treino e 20% teste:
 
-## Resultados
+| Modelo | MAE (MPa) | R² |
+|---|---|---|
+| Chute pela mediana | 13,97 | −0,02 |
+| Regressão linear | 8,90 | 0,58 |
+| KNN | 7,13 | 0,72 |
+| **Random Forest** | **3,50** | **0,91** |
 
-| Modelo | MAE (MPa) | RMSE (MPa) | R² |
-|---|---|---|---|
-| Baseline (mediana) | 13,97 | 17,42 | −0,02 |
-| Regressão Linear | 8,90 | 11,19 | 0,58 |
-| KNN | 7,13 | 9,19 | 0,72 |
-| **Random Forest** | **3,50** | **5,26** | **0,91** |
+Cimento, idade e superplastificante são os mais ligados à resistência.
 
+## Na obra
+A resistência só é confirmada no ensaio, em geral aos 28 dias, e até lá o traço é ajustado no escuro. A estimativa antecipa a conversa e evita superdimensionar o cimento, um dos insumos mais caros. **Não substitui o ensaio**, que segue obrigatório.
 
-## Próximos passos
-- Ajuste de hiperparâmetros (`GridSearchCV`) e validação cruzada
-- Importância das variáveis do Random Forest
+## Dados e como rodar
+[Concrete Compressive Strength](https://www.kaggle.com/datasets/elikplim/concrete-compressive-strength-data-set), do repositório UCI: ensaios reais de laboratório, com a composição em kg/m³. Tirei 25 linhas repetidas.
 
-## Tecnologias
-Python · Pandas · NumPy · Matplotlib · Seaborn · Scikit-learn
-
-## Como rodar
-Abra `concrete_strength_regression.ipynb` no Kaggle (com o dataset acima anexado) ou no Jupyter, ajustando o caminho do CSV.
+`concrete_strength_regression.ipynb` abre no Google Colab ou no Jupyter e baixa a base sozinho. Python com pandas e scikit-learn.
 
 ---
-*Sintaxe com apoio de guias pessoais e IA; análise e conclusões são minhas.*
+*Construído com apoio de IA; a pergunta de negócio, as decisões e as conclusões são minhas.*
